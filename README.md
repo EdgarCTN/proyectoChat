@@ -2,7 +2,7 @@
 
 Aplicación web para preguntar en español sobre datos de ventas ficticios. El sistema generará una consulta SQL, la validará y la ejecutará en modo de solo lectura.
 
-Por ahora existen la base de datos con ventas ficticias, un usuario de solo lectura, una API que genera SQL con Gemini (todavía sin ejecutarlo) y una página que muestra el estado de la conexión.
+Por ahora existen la base de datos con ventas ficticias, un usuario de solo lectura, una API que genera SQL con Gemini y lo valida (todavía sin ejecutarlo) y una página que muestra el estado de la conexión.
 
 ## Cómo ejecutarlo
 
@@ -25,6 +25,10 @@ Cambia las claves de ejemplo en `.env` antes del primer arranque.
 Crea una clave en https://aistudio.google.com y ponla en `GEMINI_API_KEY` dentro de `.env`. Luego abre http://localhost:8000/docs y prueba `POST /api/sql`. Sin clave puedes usar `AI_PROVIDER=fake`.
 
 En el plan gratuito de Gemini, Google usa el contenido para mejorar sus productos. No escribas datos personales en las preguntas.
+
+## Validación del SQL
+
+La respuesta de la IA se analiza con sqlglot antes de devolverla. Solo pasa una consulta de lectura sobre las tablas de ventas, formada por construcciones y funciones de una lista de permitidas. Lo demás se rechaza con el código 422.
 
 ## Pruebas
 
