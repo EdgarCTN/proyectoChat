@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings
@@ -13,6 +14,9 @@ class Settings(BaseSettings):
     postgres_port: int = 5432
     readonly_db_user: str
     readonly_db_password: SecretStr
+    ai_provider: Literal["gemini", "fake"] = "gemini"
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_model: str = "gemini-3.5-flash-lite"
 
     @model_validator(mode="after")
     def check_distinct_users(self) -> "Settings":
