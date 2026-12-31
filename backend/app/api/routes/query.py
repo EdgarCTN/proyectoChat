@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 
 from app.ai.factory import get_sql_generator
 from app.ai.provider import SqlGenerator
+from app.api.dependencies import get_current_user
 from app.core.config import get_settings
 from app.core.database import get_readonly_engine
 from app.repositories.query import QueryRepository
@@ -27,7 +28,7 @@ def get_query_service(
     return QueryService(generator, repository)
 
 
-@router.post("/query", response_model=QueryResponse)
+@router.post("/query", response_model=QueryResponse, dependencies=[Depends(get_current_user)])
 def run_query(
     request: QuestionRequest,
     service: Annotated[QueryService, Depends(get_query_service)],

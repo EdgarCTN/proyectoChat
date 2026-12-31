@@ -7,6 +7,8 @@ from sqlalchemy.exc import OperationalError
 
 from app.ai.provider import ProviderError, ProviderNotConfiguredError, QuotaExceededError
 from app.repositories.query import QueryFailedError, QueryTimeoutError
+from app.repositories.users import UsernameTakenError
+from app.services.auth import InvalidCredentialsError, NotAuthenticatedError
 from app.services.sql_validator import UnsafeQueryError
 
 logger = logging.getLogger(__name__)
@@ -44,6 +46,18 @@ def handle_database_down(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse(status_code=503, content={"detail": message})
 
 
+AUTH_RESPONSES: dict[type[Exception], tuple[int, str]] = {
+    NotAuthenticatedError: (401, "Inicia sesión para continuar."),
+    InvalidCredentialsError: (401, "Usuario o contraseña incorrectos."),
+    UsernameTakenError: (409, "Ese nombre de usuario ya está en uso."),
+}
+
+
+def handle_auth_error(request: Request, error: Exception) -> JSONResponse:
+    code, message = AUTH_RESPONSES[type(error)]
+    return JSONResponse(status_code=code, content={"detail": message})
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ProviderError, handle_provider_error)
     app.add_exception_handler(UnsafeQueryError, handle_unsafe_query)
@@ -51,3 +65,5 @@ def register_error_handlers(app: FastAPI) -> None:
         app.add_exception_handler(query_error, handle_query_error)
     for connection_error in (OperationalError, DriverConnectionError):
         app.add_exception_handler(connection_error, handle_database_down)
+    for auth_error in AUTH_RESPONSES:
+        app.add_exception_handler(auth_error, handle_auth_error)

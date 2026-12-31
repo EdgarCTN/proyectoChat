@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings
 from sqlalchemy import URL
 
@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     query_max_rows: int = 200
     query_timeout_ms: int = 5000
+    # Una clave corta permitiría adivinarla y falsificar sesiones
+    jwt_secret: SecretStr = Field(min_length=32)
+    session_minutes: int = 60
+    cookie_secure: bool = False
 
     @model_validator(mode="after")
     def check_distinct_users(self) -> "Settings":

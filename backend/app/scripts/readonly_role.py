@@ -13,7 +13,10 @@ def main() -> None:
     password = sql.Literal(settings.readonly_db_password.get_secret_value())
     schema = sql.Identifier(SCHEMA)
     tables = sql.SQL(", ").join(
-        sql.Identifier(table.schema, table.name) for table in Base.metadata.sorted_tables
+        sql.Identifier(table.schema, table.name)
+        for table in Base.metadata.sorted_tables
+        # Solo ventas: las tablas de la aplicación no se le deben dar nunca
+        if table.schema == SCHEMA
     )
 
     statements = [

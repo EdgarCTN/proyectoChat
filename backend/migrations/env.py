@@ -7,8 +7,8 @@ from app.models.sales import SCHEMA
 
 
 def include_name(name: str | None, type_: str, parent_names: dict) -> bool:
-    # Alembic solo compara el esquema de ventas
-    return name == SCHEMA if type_ == "schema" else True
+    # None es el esquema public, donde están las tablas de la aplicación
+    return name in (None, SCHEMA) if type_ == "schema" else True
 
 
 engine = create_engine(get_settings().database_url)

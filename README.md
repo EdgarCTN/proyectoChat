@@ -18,11 +18,15 @@ docker compose run --rm backend python -m app.scripts.seed
 
 Abre http://localhost:3000 para ver la página. La API responde en http://localhost:8000/api/health.
 
-Cambia las claves de ejemplo en `.env` antes del primer arranque.
+Pon en `JWT_SECRET` el resultado de `openssl rand -hex 32`. Cambia las claves de ejemplo en `.env` antes del primer arranque.
+
+## Cuentas y sesiones
+
+En http://localhost:3000 puedes crear una cuenta con usuario y contraseña. No se pide correo. La contraseña se guarda con Argon2 y la sesión es un JWT en una cookie `HttpOnly` que dura una hora. Al cerrar sesión se invalidan todos los tokens de la cuenta.
 
 ## Preguntar
 
-Crea una clave en https://aistudio.google.com y ponla en `GEMINI_API_KEY` dentro de `.env`. Luego abre http://localhost:8000/docs y prueba `POST /api/query`. Sin clave puedes usar `AI_PROVIDER=fake`.
+Crea una clave en https://aistudio.google.com y ponla en `GEMINI_API_KEY` dentro de `.env`. Luego abre http://localhost:8000/docs, inicia sesión con `POST /api/auth/login` y prueba `POST /api/query`. Sin clave puedes usar `AI_PROVIDER=fake`.
 
 En el plan gratuito de Gemini, Google usa el contenido para mejorar sus productos. No escribas datos personales en las preguntas.
 
