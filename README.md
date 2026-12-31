@@ -2,7 +2,7 @@
 
 Aplicación web para preguntar en español sobre datos de ventas ficticios. El sistema generará una consulta SQL, la validará y la ejecutará en modo de solo lectura.
 
-Por ahora existen la base de datos con ventas ficticias, un usuario de solo lectura, una API que genera SQL con Gemini, lo valida y lo ejecuta en solo lectura y una página para preguntar, ver la consulta, el resultado en una tabla y las conversaciones anteriores.
+Por ahora existen la base de datos con ventas ficticias, un usuario de solo lectura, una API que genera SQL con Gemini, lo valida y lo ejecuta en solo lectura y una página para preguntar, ver la consulta, el resultado en una tabla y un gráfico, y las conversaciones anteriores.
 
 ## Cómo ejecutarlo
 

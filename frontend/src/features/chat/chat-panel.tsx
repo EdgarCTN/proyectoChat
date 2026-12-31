@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -16,6 +16,7 @@ import { TurnView } from "./turn-view";
 
 export function ChatPanel() {
   const client = useQueryClient();
+  const input = useRef<HTMLTextAreaElement>(null);
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
@@ -57,9 +58,12 @@ export function ChatPanel() {
     event.preventDefault();
     open.reset();
     ask.mutate(question.trim());
+    // El botón se desactiva al enviar y el foco del teclado se perdería
+    input.current?.focus();
   }
 
   function show(id: number | null) {
+    if (busy || (id !== null && id === conversationId)) return;
     ask.reset();
     open.reset();
     if (id !== null) return open.mutate(id);
@@ -70,7 +74,8 @@ export function ChatPanel() {
   return (
     <div className="mt-8 space-y-6">
       <nav aria-label="Conversaciones">
-        <Button variant="outline" size="sm" disabled={busy} onClick={() => show(null)}>
+        <h2 className="sr-only">Conversaciones</h2>
+        <Button variant="outline" size="sm" className="aria-disabled:opacity-50" aria-disabled={busy} onClick={() => show(null)}>
           Nueva conversación
         </Button>
         {conversations.isPending && <p className="mt-3 text-muted">Cargando conversaciones</p>}
@@ -89,7 +94,8 @@ export function ChatPanel() {
                 type="button"
                 className="w-full truncate py-1 text-left text-sm hover:underline aria-[current]:font-semibold"
                 aria-current={id === conversationId ? "true" : undefined}
-                disabled={busy || id === conversationId}
+                aria-disabled={busy}
+                title={title}
                 onClick={() => show(id)}
               >
                 {title}
@@ -100,6 +106,7 @@ export function ChatPanel() {
       </nav>
 
       <section aria-label="Chat" className="space-y-4">
+        <h2 className="sr-only">Chat</h2>
         {open.isPending && <p className="text-muted">Abriendo la conversación</p>}
         {open.isError && (
           <p role="alert" className="text-danger">
@@ -114,8 +121,9 @@ export function ChatPanel() {
         {turns.map((turn, index) => (
           <TurnView key={index} turn={turn} />
         ))}
-        <p role="status" className="text-muted">
+        <p role="status" className={ask.isSuccess ? "sr-only" : "text-muted"}>
           {ask.isPending && "Generando y ejecutando la consulta"}
+          {ask.isSuccess && "Respuesta lista"}
         </p>
         {ask.isError && (
           <p role="alert" className="text-danger">
@@ -126,10 +134,11 @@ export function ChatPanel() {
           <label className="block text-sm font-medium">
             Tu pregunta
             <textarea
+              ref={input}
               className="mt-1 w-full rounded-md border border-border bg-transparent p-3 text-sm focus-visible:outline-2 focus-visible:outline-primary"
               rows={3}
               maxLength={500}
-              disabled={busy}
+              readOnly={busy}
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
             />
