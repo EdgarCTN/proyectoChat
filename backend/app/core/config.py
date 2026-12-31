@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     ai_provider: Literal["gemini", "fake"] = "gemini"
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = "gemini-3.5-flash-lite"
+    query_max_rows: int = 200
+    query_timeout_ms: int = 5000
 
     @model_validator(mode="after")
     def check_distinct_users(self) -> "Settings":

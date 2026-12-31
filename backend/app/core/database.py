@@ -13,3 +13,15 @@ def get_engine() -> Engine:
         # Si la base no responde, es mejor fallar pronto que dejar la petición colgada
         connect_args={"connect_timeout": 3},
     )
+
+
+@lru_cache
+def get_readonly_engine() -> Engine:
+    # Conexiones separadas para que el SQL generado nunca use el usuario administrador
+    return create_engine(
+        get_settings().readonly_database_url,
+        pool_pre_ping=True,
+        pool_size=3,
+        max_overflow=2,
+        connect_args={"connect_timeout": 3},
+    )

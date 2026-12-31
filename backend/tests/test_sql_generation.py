@@ -8,7 +8,9 @@ from app.ai.factory import get_sql_generator
 from app.ai.fake import FakeSqlGenerator
 from app.ai.gemini import GeminiSqlGenerator
 from app.ai.provider import ProviderError, ProviderNotConfiguredError, QuotaExceededError
+from app.api.routes.query import get_query_repository
 from app.main import app
+from app.repositories.query import QueryResult
 from app.services.schema_description import describe_schema
 
 
@@ -18,8 +20,14 @@ def client():
     app.dependency_overrides.clear()
 
 
+class FakeRepository:
+    def run(self, sql: str) -> QueryResult:
+        return QueryResult(columns=["total_orders"], rows=[[1500]], truncated=False)
+
+
 def use(generator) -> None:
     app.dependency_overrides[get_sql_generator] = lambda: generator
+    app.dependency_overrides[get_query_repository] = FakeRepository
 
 
 class FailingGenerator:
@@ -32,15 +40,16 @@ class FailingGenerator:
 
 def test_returns_generated_sql(client) -> None:
     use(FakeSqlGenerator())
-    response = client.post("/api/sql", json={"question": "¿Cuántos pedidos hay?"})
+    response = client.post("/api/query", json={"question": "¿Cuántos pedidos hay?"})
     assert response.status_code == 200
     assert response.json()["sql"].startswith("SELECT")
+    assert response.json()["rows"] == [[1500]]
 
 
 @pytest.mark.parametrize("question", ["", "  a  ", "x" * 501])
 def test_rejects_invalid_questions(client, question: str) -> None:
     use(FakeSqlGenerator())
-    assert client.post("/api/sql", json={"question": question}).status_code == 422
+    assert client.post("/api/query", json={"question": question}).status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -49,7 +58,7 @@ def test_rejects_invalid_questions(client, question: str) -> None:
 )
 def test_maps_provider_errors(client, error: type[ProviderError], code: int) -> None:
     use(FailingGenerator(error))
-    assert client.post("/api/sql", json={"question": "ventas"}).status_code == code
+    assert client.post("/api/query", json={"question": "ventas"}).status_code == code
 
 
 def gemini_with(result) -> GeminiSqlGenerator:

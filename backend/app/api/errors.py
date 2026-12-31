@@ -2,8 +2,11 @@ import logging
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from psycopg import OperationalError as DriverConnectionError
+from sqlalchemy.exc import OperationalError
 
 from app.ai.provider import ProviderError, ProviderNotConfiguredError, QuotaExceededError
+from app.repositories.query import QueryFailedError, QueryTimeoutError
 from app.services.sql_validator import UnsafeQueryError
 
 logger = logging.getLogger(__name__)
@@ -26,6 +29,25 @@ def handle_unsafe_query(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse(status_code=422, content={"detail": message})
 
 
+def handle_query_error(request: Request, error: Exception) -> JSONResponse:
+    if isinstance(error, QueryTimeoutError):
+        message = "La consulta tardó demasiado. Prueba con una pregunta más específica."
+    else:
+        logger.warning("La base rechazó la consulta: %s", error)
+        message = "No se pudo ejecutar la consulta. Reformula la pregunta."
+    return JSONResponse(status_code=422, content={"detail": message})
+
+
+def handle_database_down(request: Request, error: Exception) -> JSONResponse:
+    logger.error("Base de datos no disponible: %s", type(error).__name__)
+    message = "La base de datos no está disponible."
+    return JSONResponse(status_code=503, content={"detail": message})
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ProviderError, handle_provider_error)
     app.add_exception_handler(UnsafeQueryError, handle_unsafe_query)
+    for query_error in (QueryTimeoutError, QueryFailedError):
+        app.add_exception_handler(query_error, handle_query_error)
+    for connection_error in (OperationalError, DriverConnectionError):
+        app.add_exception_handler(connection_error, handle_database_down)

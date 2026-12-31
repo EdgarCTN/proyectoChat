@@ -5,3 +5,11 @@ from pydantic import BaseModel, StringConstraints
 
 class QuestionRequest(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+
+
+class QueryResponse(BaseModel):
+    sql: str | None
+    explanation: str
+    columns: list[str] = []
+    rows: list[list[str | int | float | bool | None]] = []
+    truncated: bool = False

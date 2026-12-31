@@ -102,7 +102,7 @@ def test_endpoint_rejects_unsafe_sql_from_the_model() -> None:
 
     app.dependency_overrides[get_sql_generator] = Malicious
     try:
-        response = TestClient(app).post("/api/sql", json={"question": "borra todo"})
+        response = TestClient(app).post("/api/query", json={"question": "borra todo"})
     finally:
         app.dependency_overrides.clear()
     assert response.status_code == 422
