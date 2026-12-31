@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,23 +10,29 @@ import { fetchCurrentUser, signIn, signOut, type Mode } from "./api";
 
 const userKey = ["current-user"];
 
-export function AuthPanel() {
+export function AuthPanel({ children }: { children?: ReactNode }) {
   const client = useQueryClient();
   const [mode, setMode] = useState<Mode>("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
   const session = useQuery({ queryKey: userKey, queryFn: fetchCurrentUser, retry: false });
+  // Otra cuenta en el mismo navegador no debe ver datos en caché
+  const clearChat = () => client.removeQueries({ queryKey: ["chat"] });
   const enter = useMutation({
     mutationFn: () => signIn(mode, { username, password }),
     onSuccess: (user) => {
       setPassword("");
+      clearChat();
       client.setQueryData(userKey, user);
     },
   });
   const leave = useMutation({
     mutationFn: signOut,
-    onSuccess: () => client.setQueryData(userKey, null),
+    onSuccess: () => {
+      clearChat();
+      client.setQueryData(userKey, null);
+    },
   });
 
   function submit(event: FormEvent) {
@@ -67,6 +73,7 @@ export function AuthPanel() {
             {leave.error.message}
           </p>
         )}
+        {children}
       </section>
     );
   }
