@@ -30,5 +30,20 @@ services:
       db:
         condition: service_healthy
 
+  frontend:
+    build: ./frontend
+    environment:
+      API_URL: http://backend:8000
+      WATCH_POLLING: "true"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./frontend:/app
+      # Las dependencias quedan dentro del contenedor y no en Windows
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend
+
 volumes:
   db_data:
