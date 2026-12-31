@@ -1,5 +1,6 @@
 import { AuthPanel } from "@/features/auth/auth-panel";
 import { ChatPanel } from "@/features/chat/chat-panel";
+import { EvaluationPanel } from "@/features/evaluation/evaluation-panel";
 import { ConnectionStatus } from "@/features/health/connection-status";
 
 export default function HomePage() {
@@ -12,6 +13,7 @@ export default function HomePage() {
       </p>
       <AuthPanel>
         <ChatPanel />
+        <EvaluationPanel />
       </AuthPanel>
       <ConnectionStatus />
     </main>

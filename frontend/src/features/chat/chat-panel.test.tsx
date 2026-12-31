@@ -58,3 +58,20 @@ test("cierra la sesión en pantalla cuando vence", async () => {
   ask();
   await waitFor(() => expect(client.getQueryData(["current-user"])).toBeNull());
 });
+
+test("muestra las fechas sin la hora de medianoche", async () => {
+  renderChat(
+    Response.json([]),
+    Response.json({
+      sql: "SELECT 1",
+      explanation: "Fechas.",
+      columns: ["mes", "visto"],
+      rows: [["2025-01-01T00:00:00+00:00", "2025-01-01T08:30:00+00:00"]],
+      truncated: false,
+      conversation_id: 1,
+    }),
+  );
+  ask();
+  expect(await screen.findByRole("cell", { name: "2025-01-01" })).toBeDefined();
+  expect(screen.getByRole("cell", { name: "2025-01-01T08:30:00+00:00" })).toBeDefined();
+});

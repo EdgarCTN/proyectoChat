@@ -42,6 +42,17 @@ La respuesta de la IA se analiza con sqlglot antes de devolverla. Solo pasa una 
 
 La consulta se ejecuta con el usuario de solo lectura, en una transacción de lectura, con un máximo de 200 filas y 5 segundos.
 
+## Evaluación
+
+31 preguntas con un SQL de referencia cada una. Se comparan los resultados, no el texto de las consultas. Se ignoran los nombres y el orden de las columnas, se admiten columnas de más y se redondea a dos decimales.
+
+```bash
+docker compose run --rm backend python -m app.scripts.evaluate --limit 3
+docker compose run --rm backend python -m app.scripts.evaluate
+```
+
+Usa la cuota de Gemini. El avance se guarda en `backend/evaluation_results.json` por modelo y, si la cuota se agota, el mismo comando continúa. Con `--reset` empieza de cero. En la página, «Ver evaluación» muestra aciertos, errores y tiempos a quien haya ingresado. Desde la web solo se leen los resultados.
+
 ## Pruebas
 
 ```bash

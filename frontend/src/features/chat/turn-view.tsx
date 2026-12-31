@@ -1,6 +1,13 @@
-import type { Turn } from "./api";
+import type { Cell, Turn } from "./api";
 import { chartData } from "./chart-data";
 import { ResultChart } from "./result-chart";
+
+// A medianoche la hora no aporta nada, como en las fechas agrupadas por mes
+const MIDNIGHT = /^(\d{4}-\d{2}-\d{2})T00:00:00(\+00:00)?$/;
+
+function format(cell: Cell) {
+  return cell === null ? "Sin valor" : String(cell).replace(MIDNIGHT, "$1");
+}
 
 export function TurnView({ turn }: { turn: Turn }) {
   const { question, sql, explanation, columns, rows, truncated } = turn;
@@ -45,7 +52,7 @@ export function TurnView({ turn }: { turn: Turn }) {
                 <tr key={rowIndex}>
                   {row.map((cell, index) => (
                     <td key={index} className="border-b border-border px-2 py-1">
-                      {cell === null ? "Sin valor" : String(cell)}
+                      {format(cell)}
                     </td>
                   ))}
                 </tr>
