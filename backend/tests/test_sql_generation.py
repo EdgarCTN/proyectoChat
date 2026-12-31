@@ -8,11 +8,11 @@ from app.ai.factory import get_sql_generator
 from app.ai.fake import FakeSqlGenerator
 from app.ai.gemini import GeminiSqlGenerator
 from app.ai.provider import ProviderError, ProviderNotConfiguredError, QuotaExceededError
-from app.api.dependencies import get_current_user
 from app.api.routes.query import get_query_repository
 from app.main import app
 from app.repositories.query import QueryResult
 from app.services.schema_description import describe_schema
+from tests.conftest import fake_session
 
 
 @pytest.fixture
@@ -29,7 +29,7 @@ class FakeRepository:
 def use(generator) -> None:
     app.dependency_overrides[get_sql_generator] = lambda: generator
     app.dependency_overrides[get_query_repository] = FakeRepository
-    app.dependency_overrides[get_current_user] = lambda: None
+    fake_session()
 
 
 class FailingGenerator:

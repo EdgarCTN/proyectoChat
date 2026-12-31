@@ -6,9 +6,11 @@ from psycopg import OperationalError as DriverConnectionError
 from sqlalchemy.exc import OperationalError
 
 from app.ai.provider import ProviderError, ProviderNotConfiguredError, QuotaExceededError
+from app.repositories.history import ConversationNotFoundError
 from app.repositories.query import QueryFailedError, QueryTimeoutError
 from app.repositories.users import UsernameTakenError
 from app.services.auth import InvalidCredentialsError, NotAuthenticatedError
+from app.services.rate_limit import RateLimitExceededError
 from app.services.sql_validator import UnsafeQueryError
 
 logger = logging.getLogger(__name__)
@@ -58,6 +60,19 @@ def handle_auth_error(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse(status_code=code, content={"detail": message})
 
 
+def handle_rate_limit(request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, RateLimitExceededError)
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Demasiadas solicitudes. Espera un momento antes de reintentar."},
+        headers={"Retry-After": str(error.retry_after)},
+    )
+
+
+def handle_missing_conversation(request: Request, error: Exception) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": "No se encontró la conversación."})
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ProviderError, handle_provider_error)
     app.add_exception_handler(UnsafeQueryError, handle_unsafe_query)
@@ -67,3 +82,5 @@ def register_error_handlers(app: FastAPI) -> None:
         app.add_exception_handler(connection_error, handle_database_down)
     for auth_error in AUTH_RESPONSES:
         app.add_exception_handler(auth_error, handle_auth_error)
+    app.add_exception_handler(RateLimitExceededError, handle_rate_limit)
+    app.add_exception_handler(ConversationNotFoundError, handle_missing_conversation)

@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(min_length=32)
     session_minutes: int = 60
     cookie_secure: bool = False
+    query_limit_per_minute: int = 5
+    query_limit_per_day: int = 50
+    login_limit_per_user: int = 5
+    login_limit_global: int = 30
+    register_limit_global: int = 10
 
     @model_validator(mode="after")
     def check_distinct_users(self) -> "Settings":

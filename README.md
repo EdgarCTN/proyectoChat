@@ -24,6 +24,12 @@ Pon en `JWT_SECRET` el resultado de `openssl rand -hex 32`. Cambia las claves de
 
 En http://localhost:3000 puedes crear una cuenta con usuario y contraseña. No se pide correo. La contraseña se guarda con Argon2 y la sesión es un JWT en una cookie `HttpOnly` que dura una hora. Al cerrar sesión se invalidan todos los tokens de la cuenta.
 
+## Historial y límites
+
+Cada pregunta respondida se guarda en una conversación que solo ve su dueño. Para continuarla, envía su `conversation_id`. Cada pregunta se interpreta por separado, sin usar las anteriores.
+
+Cada usuario puede hacer 5 preguntas por minuto y 50 por día. Los ingresos y registros también tienen límite. Al superarlo, la API responde 429 con la cabecera `Retry-After`.
+
 ## Preguntar
 
 Crea una clave en https://aistudio.google.com y ponla en `GEMINI_API_KEY` dentro de `.env`. Luego abre http://localhost:8000/docs, inicia sesión con `POST /api/auth/login` y prueba `POST /api/query`. Sin clave puedes usar `AI_PROVIDER=fake`.

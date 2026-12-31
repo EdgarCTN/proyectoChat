@@ -4,9 +4,9 @@ from sqlalchemy import Connection
 
 from app.ai.factory import get_sql_generator
 from app.ai.provider import GeneratedSql
-from app.api.dependencies import get_current_user
 from app.main import app
 from app.services.sql_validator import UnsafeQueryError, validate_sql
+from tests.conftest import fake_session
 
 SAFE = [
     "SELECT * FROM orders",
@@ -102,7 +102,7 @@ def test_endpoint_rejects_unsafe_sql_from_the_model() -> None:
             return GeneratedSql(sql="DELETE FROM orders", explanation="x")
 
     app.dependency_overrides[get_sql_generator] = Malicious
-    app.dependency_overrides[get_current_user] = lambda: None
+    fake_session()
     try:
         response = TestClient(app).post("/api/query", json={"question": "borra todo"})
     finally:

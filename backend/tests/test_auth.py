@@ -6,12 +6,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Connection, delete
 
-from app.api.dependencies import SESSION_COOKIE, get_auth_service
+from app.api.dependencies import SESSION_COOKIE, get_auth_service, get_rate_limiter
 from app.core.database import get_engine
 from app.main import app
 from app.models.user import User
 from app.repositories.users import UsernameTakenError, UserRepository
 from app.services.auth import AuthService
+from tests.conftest import NoLimit
 
 SECRET = "clave-de-prueba-con-mas-de-32-caracteres"
 CREDENTIALS = {"username": "Ana_01", "password": "una-clave-segura"}
@@ -51,6 +52,7 @@ def users() -> MemoryUsers:
 @pytest.fixture
 def client(users: MemoryUsers):
     app.dependency_overrides[get_auth_service] = lambda: AuthService(users, SECRET, 60)
+    app.dependency_overrides[get_rate_limiter] = NoLimit
     yield TestClient(app)
     app.dependency_overrides.clear()
 

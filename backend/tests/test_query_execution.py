@@ -4,10 +4,10 @@ from sqlalchemy import Connection
 
 from app.ai.factory import get_sql_generator
 from app.ai.fake import FakeSqlGenerator
-from app.api.dependencies import get_current_user
 from app.core.database import get_readonly_engine
 from app.main import app
 from app.repositories.query import QueryFailedError, QueryRepository, QueryTimeoutError
+from tests.conftest import fake_session
 
 
 @pytest.fixture
@@ -57,7 +57,7 @@ def test_database_rejects_writes_and_private_tables(repository: QueryRepository,
 
 def test_endpoint_runs_the_query(reader: Connection) -> None:
     app.dependency_overrides[get_sql_generator] = FakeSqlGenerator
-    app.dependency_overrides[get_current_user] = lambda: None
+    fake_session()
     try:
         response = TestClient(app).post("/api/query", json={"question": "cuántos pedidos"})
     finally:

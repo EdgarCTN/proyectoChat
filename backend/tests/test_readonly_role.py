@@ -20,6 +20,7 @@ def test_reader_can_read_sales(reader: Connection) -> None:
         "CREATE TEMP TABLE extra (id int)",
         "SELECT * FROM public.alembic_version",
         "SELECT * FROM public.users",
+        "SELECT * FROM public.messages",
     ],
 )
 def test_reader_is_blocked_by_permissions(reader: Connection, statement: str) -> None:
