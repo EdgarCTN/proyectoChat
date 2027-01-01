@@ -12,6 +12,7 @@ afterEach(() => {
 const saved = {
   id: 3,
   name: "prueba",
+  engine: "postgresql" as "postgresql" | "sqlite",
   host: "db",
   port: 5432,
   database: "prueba",
@@ -22,6 +23,11 @@ function renderWorkspace(connections = [saved]) {
   let list = connections;
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "DELETE") return new Response(null, { status: 204 });
+    if (url === "/api/connections/sqlite") {
+      const file = { ...saved, id: 4, name: "libros", engine: "sqlite" as const };
+      list = [...list, file];
+      return Response.json(file, { status: 201 });
+    }
     if (url === "/api/connections/test") return Response.json({ tables: ["libros"] });
     if (url === "/api/connections") {
       if (init?.method !== "POST") return Response.json(list);
@@ -101,4 +107,18 @@ test("borra solo después de confirmar", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Sí, borrar" }));
   await waitFor(() => expect(screen.queryByRole("option", { name: "prueba" })).toBeNull());
   expect(deleted()).toBe(true);
+});
+
+test("sube un archivo SQLite y lo deja elegido", async () => {
+  const fetchMock = renderWorkspace([]);
+  fireEvent.click(screen.getByRole("button", { name: "Agregar conexión" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Archivo SQLite" }));
+  fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "libros" } });
+  fireEvent.change(screen.getByLabelText(/Archivo SQLite, máximo/), {
+    target: { files: [new File(["x"], "libros.db")] },
+  });
+  fireEvent.submit(screen.getByRole("form", { name: "Subir SQLite" }));
+  expect(await screen.findByText("Archivo SQLite", { selector: "p" })).toBeDefined();
+  const call = fetchMock.mock.calls.find(([url]) => url === "/api/connections/sqlite");
+  expect(call?.[1]?.body).toBeInstanceOf(FormData);
 });

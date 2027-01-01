@@ -9,6 +9,7 @@ import { SessionExpiredError } from "@/lib/request";
 
 import { deleteConnection, fetchConnections, type Connection } from "./api";
 import { ConnectionForm } from "./connection-form";
+import { SqliteForm } from "./sqlite-form";
 
 const listKey = ["chat", "connections"];
 
@@ -17,6 +18,7 @@ export function Workspace() {
   const [selected, setSelected] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [kind, setKind] = useState<Connection["engine"]>("postgresql");
   const connections = useQuery({ queryKey: listKey, queryFn: fetchConnections, retry: false });
   const current = connections.data?.find(({ id }) => id === selected);
 
@@ -84,7 +86,9 @@ export function Workspace() {
         </div>
         {current && (
           <p className="text-sm break-words text-muted">
-            {current.username} en {current.host}:{current.port}, base {current.database}
+            {current.engine === "sqlite"
+              ? "Archivo SQLite"
+              : `${current.username} en ${current.host}:${current.port}, base ${current.database}`}
           </p>
         )}
         {connections.isError && (
@@ -95,7 +99,10 @@ export function Workspace() {
         {current && confirming && (
           <div role="group" aria-label="Confirmar borrado" className="space-y-3">
             <p className="text-sm">
-              Se borrarán la conexión {current.name} y sus conversaciones. Tu base no se modifica.
+              Se borrarán la conexión {current.name} y sus conversaciones.{" "}
+              {current.engine === "sqlite"
+                ? "También la copia del archivo guardada en el servidor."
+                : "Tu base no se modifica."}
             </p>
             <div className="flex flex-wrap gap-3">
               <Button disabled={remove.isPending} onClick={() => remove.mutate(current.id)}>
@@ -113,7 +120,31 @@ export function Workspace() {
           </p>
         )}
         {adding && (
-          <ConnectionForm onSaved={saved} onCancel={() => setAdding(false)} onExpired={expire} />
+          <>
+            <fieldset className="flex flex-wrap gap-4 text-sm">
+              <legend className="mb-1 font-medium">Tipo de base</legend>
+              {(["postgresql", "sqlite"] as const).map((value) => (
+                <label key={value} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="kind"
+                    checked={kind === value}
+                    onChange={() => setKind(value)}
+                  />
+                  {value === "sqlite" ? "Archivo SQLite" : "PostgreSQL"}
+                </label>
+              ))}
+            </fieldset>
+            {kind === "sqlite" ? (
+              <SqliteForm onSaved={saved} onCancel={() => setAdding(false)} onExpired={expire} />
+            ) : (
+              <ConnectionForm
+                onSaved={saved}
+                onCancel={() => setAdding(false)}
+                onExpired={expire}
+              />
+            )}
+          </>
         )}
       </section>
       {/* La clave reinicia el chat para no mezclar conversaciones de bases distintas */}

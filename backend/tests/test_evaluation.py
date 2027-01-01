@@ -41,7 +41,7 @@ class Generator:
     def __init__(self, quota: int) -> None:
         self.quota = quota
 
-    def generate(self, question: str, schema: str) -> GeneratedSql:
+    def generate(self, question: str, schema: str, dialect: str = "") -> GeneratedSql:
         if self.quota == 0:
             raise QuotaExceededError
         self.quota -= 1

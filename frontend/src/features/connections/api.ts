@@ -3,12 +3,29 @@ import { request } from "@/lib/request";
 export type Connection = {
   id: number;
   name: string;
+  engine: "postgresql" | "sqlite";
+  // Los datos de red quedan vacíos en SQLite
+  host: string | null;
+  port: number | null;
+  database: string | null;
+  username: string | null;
+};
+export type NewConnection = {
+  name: string;
   host: string;
   port: number;
   database: string;
   username: string;
+  password: string;
 };
-export type NewConnection = Omit<Connection, "id"> & { password: string };
+
+export function uploadSqlite(name: string, file: File) {
+  const body = new FormData();
+  body.set("name", name);
+  body.set("file", file);
+  // El navegador pone el content-type con su separador
+  return request<Connection>("/api/connections/sqlite", { method: "POST", body });
+}
 
 const send = <T>(url: string, body: NewConnection) =>
   request<T>(url, {

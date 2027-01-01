@@ -35,6 +35,8 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - ./backend:/app
+      # Los archivos SQLite subidos quedan fuera del proyecto y de Git
+      - sqlite_data:/data
     depends_on:
       db:
         condition: service_healthy
@@ -56,3 +58,4 @@ services:
 
 volumes:
   db_data:
+  sqlite_data:

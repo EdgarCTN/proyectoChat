@@ -10,7 +10,7 @@ class GeneratedSql(BaseModel):
 
 
 class SqlGenerator(Protocol):
-    def generate(self, question: str, schema: str) -> GeneratedSql: ...
+    def generate(self, question: str, schema: str, dialect: str = "PostgreSQL") -> GeneratedSql: ...
 
 
 class ProviderError(Exception):

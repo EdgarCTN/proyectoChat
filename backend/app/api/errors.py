@@ -11,6 +11,7 @@ from app.repositories.connections import ConnectionNameTakenError, ConnectionNot
 from app.repositories.external import ConnectionFailedError, ConnectionRejectedError
 from app.repositories.history import ConversationMismatchError, ConversationNotFoundError
 from app.repositories.query import QueryFailedError, QueryTimeoutError
+from app.repositories.sqlite import FileTooLargeError
 from app.repositories.users import UsernameTakenError
 from app.services.auth import InvalidCredentialsError, NotAuthenticatedError
 from app.services.rate_limit import RateLimitExceededError
@@ -77,6 +78,7 @@ def handle_missing_conversation(request: Request, error: Exception) -> JSONRespo
 
 
 CONNECTION_RESPONSES: dict[type[Exception], tuple[int, str]] = {
+    FileTooLargeError: (413, "El archivo supera el límite de 20 MB."),
     ConnectionNotFoundError: (404, "No se encontró la conexión."),
     ConnectionNameTakenError: (409, "Ya tienes una conexión con ese nombre."),
     ConversationMismatchError: (409, "Esa conversación pertenece a otra base de datos."),

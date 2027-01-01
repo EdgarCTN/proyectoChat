@@ -36,7 +36,7 @@ class FailingGenerator:
     def __init__(self, error: type[ProviderError]) -> None:
         self.error = error
 
-    def generate(self, question: str, schema: str):
+    def generate(self, question: str, schema: str, dialect: str = ""):
         raise self.error
 
 

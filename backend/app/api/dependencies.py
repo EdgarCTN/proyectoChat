@@ -11,6 +11,7 @@ from app.repositories.connections import ConnectionRepository
 from app.repositories.external import IDENTITY, ExternalDatabase
 from app.repositories.history import HistoryRepository
 from app.repositories.rate_limits import RateLimitRepository
+from app.repositories.sqlite import SqliteFiles
 from app.repositories.users import UserRepository
 from app.services.auth import AuthService
 from app.services.connections import ConnectionService
@@ -54,6 +55,15 @@ def get_connection_service() -> ConnectionService:
     database = ExternalDatabase(
         get_internal_identity, settings.query_max_rows, settings.query_timeout_ms
     )
+    files = SqliteFiles(
+        settings.sqlite_dir,
+        settings.sqlite_max_bytes,
+        settings.query_max_rows,
+        settings.query_timeout_ms,
+    )
     return ConnectionService(
-        ConnectionRepository(get_engine()), database, settings.connections_key.get_secret_value()
+        ConnectionRepository(get_engine()),
+        database,
+        files,
+        settings.connections_key.get_secret_value(),
     )

@@ -33,7 +33,7 @@ class Generator:
     sql = 'SELECT title FROM "Books" ORDER BY id'
     schema = ""
 
-    def generate(self, question: str, schema: str) -> GeneratedSql:
+    def generate(self, question: str, schema: str, dialect: str = "") -> GeneratedSql:
         Generator.schema = schema
         return GeneratedSql(sql=self.sql, explanation="x")
 

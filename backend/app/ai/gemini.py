@@ -9,7 +9,7 @@ from app.ai.provider import GeneratedSql, ProviderError, QuotaExceededError
 
 logger = logging.getLogger(__name__)
 
-INSTRUCTIONS = """Eres un generador de consultas para PostgreSQL.
+INSTRUCTIONS = """Eres un generador de consultas para {dialect}.
 Responde la pregunta del usuario con una sola consulta SELECT que use solo las tablas y columnas
 del esquema. Nunca generes sentencias que modifiquen datos o el esquema.
 Usa solo funciones comunes de agregación, fecha, texto y ventana. No uses WITH RECURSIVE,
@@ -27,13 +27,13 @@ class GeminiSqlGenerator:
         self.client = client
         self.model = model
 
-    def generate(self, question: str, schema: str) -> GeneratedSql:
+    def generate(self, question: str, schema: str, dialect: str = "PostgreSQL") -> GeneratedSql:
         try:
             response = self.client.models.generate_content(
                 model=self.model,
                 contents=question,
                 config=types.GenerateContentConfig(
-                    system_instruction=INSTRUCTIONS + schema,
+                    system_instruction=INSTRUCTIONS.format(dialect=dialect) + schema,
                     response_mime_type="application/json",
                     response_schema=GeneratedSql,
                 ),

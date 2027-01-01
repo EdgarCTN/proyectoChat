@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(min_length=32)
     # Cifra las contraseñas de las bases que guardan los usuarios
     connections_key: SecretStr
+    sqlite_dir: str = "/data"
+    sqlite_max_bytes: int = 20 * 1024 * 1024
     session_minutes: int = 60
     cookie_secure: bool = False
     query_limit_per_minute: int = 5

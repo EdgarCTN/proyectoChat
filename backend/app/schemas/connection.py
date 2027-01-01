@@ -10,8 +10,11 @@ def text(max_length: int, pattern: str | None = None) -> type:
     return Annotated[str, constraints]
 
 
+ConnectionName = text(60)
+
+
 class ConnectionRequest(BaseModel):
-    name: text(60)
+    name: ConnectionName
     # Sin barras ni comas: nada de sockets locales ni listas de servidores
     host: text(255, r"^[A-Za-z0-9._:-]+$")
     port: int = Field(default=5432, ge=1, le=65535)
@@ -25,10 +28,11 @@ class ConnectionResponse(BaseModel):
 
     id: int
     name: str
-    host: str
-    port: int
-    database: str
-    username: str
+    engine: str
+    host: str | None
+    port: int | None
+    database: str | None
+    username: str | None
 
 
 class ConnectionTestResponse(BaseModel):

@@ -1,17 +1,25 @@
+from typing import BinaryIO
+
 from cryptography.fernet import Fernet, InvalidToken
 
 from app.models.connection import DatabaseConnection
 from app.repositories.connections import ConnectionRepository
 from app.repositories.external import ConnectionRejectedError, ExternalDatabase, Target
+from app.repositories.sqlite import SqliteFiles
 from app.schemas.connection import ConnectionRequest
 
 
 class ConnectionService:
     def __init__(
-        self, repository: ConnectionRepository, database: ExternalDatabase, key: str
+        self,
+        repository: ConnectionRepository,
+        database: ExternalDatabase,
+        files: SqliteFiles,
+        key: str,
     ) -> None:
         self.repository = repository
         self.database = database
+        self.files = files
         self.cipher = Fernet(key)
 
     def test(self, request: ConnectionRequest) -> list[str]:
@@ -35,8 +43,29 @@ class ConnectionService:
             )
         )
 
-    def target(self, user_id: int, connection_id: int) -> Target:
+    def create_sqlite(
+        self, user_id: int, name: str, original_name: str, source: BinaryIO
+    ) -> DatabaseConnection:
+        if original_name.lower().endswith(".sql"):
+            raise ConnectionRejectedError("No se aceptan archivos .sql, solo bases SQLite.")
+        filename = self.files.save(source)
+        try:
+            self.files.read_schema(filename)
+            return self.repository.add(
+                DatabaseConnection(user_id=user_id, name=name, engine="sqlite", filename=filename)
+            )
+        except Exception:
+            # Un archivo sin conexión quedaría ocupando disco
+            self.files.delete(filename)
+            raise
+
+    def delete(self, user_id: int, connection_id: int) -> None:
         saved = self.repository.get(user_id, connection_id)
+        self.repository.delete(user_id, connection_id)
+        if saved.filename:
+            self.files.delete(saved.filename)
+
+    def target(self, saved: DatabaseConnection) -> Target:
         try:
             password = self.cipher.decrypt(saved.password_encrypted.encode()).decode()
         except InvalidToken as error:

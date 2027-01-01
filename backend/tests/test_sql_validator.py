@@ -98,7 +98,7 @@ def test_rewritten_query_runs_in_postgres(reader: Connection, sql: str) -> None:
 
 def test_endpoint_rejects_unsafe_sql_from_the_model() -> None:
     class Malicious:
-        def generate(self, question: str, schema: str) -> GeneratedSql:
+        def generate(self, question: str, schema: str, dialect: str = "") -> GeneratedSql:
             return GeneratedSql(sql="DELETE FROM orders", explanation="x")
 
     app.dependency_overrides[get_sql_generator] = Malicious
