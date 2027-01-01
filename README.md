@@ -18,7 +18,7 @@ docker compose run --rm backend python -m app.scripts.seed
 
 Abre http://localhost:3000 para ver la página. La API responde en http://localhost:8000/api/health.
 
-Pon en `JWT_SECRET` el resultado de `openssl rand -hex 32`. Cambia las claves de ejemplo en `.env` antes del primer arranque.
+Pon en `JWT_SECRET` el resultado de `openssl rand -hex 32`. Pon en `CONNECTIONS_KEY` el resultado de `openssl rand -base64 32 | tr '+/' '-_'`. Cambia las claves de ejemplo en `.env` antes del primer arranque.
 
 ## Cuentas y sesiones
 
@@ -35,6 +35,23 @@ Cada usuario puede hacer 5 preguntas por minuto y 50 por día. Los ingresos y re
 Crea una clave en https://aistudio.google.com y ponla en `GEMINI_API_KEY` dentro de `.env`. Luego abre http://localhost:3000, ingresa y escribe tu pregunta. Sin clave puedes usar `AI_PROVIDER=fake`.
 
 En el plan gratuito de Gemini, Google usa el contenido para mejorar sus productos. No escribas datos personales en las preguntas.
+
+## Bases propias
+
+Por ahora solo desde la API (`/api/connections`) y solo PostgreSQL. Se leen las tablas del esquema `public`, hasta 40 tablas y 400 columnas. A Gemini van los nombres de tablas y columnas, los tipos, las relaciones y la pregunta, nunca filas ni credenciales. La contraseña se guarda cifrada con `CONNECTIONS_KEY`.
+
+La aplicación rechaza usuarios que puedan escribir o crear objetos. Para crear uno de lectura, ejecuta como administrador en tu base:
+
+```sql
+CREATE ROLE lector LOGIN PASSWORD 'una_clave_larga';
+GRANT CONNECT ON DATABASE mi_base TO lector;
+GRANT USAGE ON SCHEMA public TO lector;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO lector;
+```
+
+En PostgreSQL 14 o anterior ejecuta además `REVOKE CREATE ON SCHEMA public FROM PUBLIC;`.
+
+Una base instalada en tu Windows se alcanza desde Docker con el host `host.docker.internal`.
 
 ## Validación del SQL
 
