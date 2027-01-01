@@ -28,6 +28,6 @@ test("muestra aciertos y errores al abrir el panel", async () => {
     </QueryClientProvider>,
   );
   fireEvent.click(screen.getByRole("button", { name: "Ver evaluación" }));
-  expect(await screen.findByText(/1 aciertos y 1 errores/)).toBeDefined();
+  expect(await screen.findByText(/1 acierto y 1 error en/)).toBeDefined();
   expect(screen.getByText("Resultado distinto")).toBeDefined();
 });

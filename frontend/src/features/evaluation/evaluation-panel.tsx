@@ -23,6 +23,8 @@ const LABELS: Record<string, string> = {
   no_sql: "Sin SQL",
 };
 
+const count = (total: number, one: string, many: string) => `${total} ${total === 1 ? one : many}`;
+
 function Reports() {
   const client = useQueryClient();
   const reports = useQuery({
@@ -51,8 +53,9 @@ function Reports() {
     <article key={report.model} className="space-y-2">
       <h3 className="font-semibold break-words">{report.model}</h3>
       <p>
-        {report.correct} aciertos y {report.cases.length - report.correct} errores en{" "}
-        {report.cases.length} de {report.total} preguntas.
+        {count(report.correct, "acierto", "aciertos")} y{" "}
+        {count(report.cases.length - report.correct, "error", "errores")} en {report.cases.length} de{" "}
+        {report.total} preguntas.
       </p>
       <p>
         Tiempo medio: {report.average_seconds} s. Máximo: {report.max_seconds} s.
