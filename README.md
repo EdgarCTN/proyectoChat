@@ -38,7 +38,7 @@ En el plan gratuito de Gemini, Google usa el contenido para mejorar sus producto
 
 ## Bases propias
 
-En la página, «Agregar conexión» permite probar y guardar una base PostgreSQL. Se elige en el selector «Base de datos», cada una tiene su propio historial y al borrarla se borran sus conversaciones. Por ahora solo PostgreSQL. Se leen las tablas del esquema `public`, hasta 40 tablas y 400 columnas. A Gemini van los nombres de tablas y columnas, los tipos, las relaciones y la pregunta, nunca filas ni credenciales. La contraseña se guarda cifrada con `CONNECTIONS_KEY`.
+En la página, «Agregar conexión» permite probar y guardar una base PostgreSQL. Se elige en el selector «Base de datos», cada una tiene su propio historial y al borrarla se borran sus conversaciones. También se puede elegir «Archivo SQLite» y subirlo. Se leen las tablas del esquema `public`, hasta 40 tablas y 400 columnas. A Gemini van los nombres de tablas y columnas, los tipos, las relaciones y la pregunta, nunca filas ni credenciales. La contraseña se guarda cifrada con `CONNECTIONS_KEY`.
 
 La aplicación rechaza usuarios que puedan escribir o crear objetos. Para crear uno de lectura, ejecuta como administrador en tu base:
 
@@ -52,6 +52,10 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO lector;
 En PostgreSQL 14 o anterior ejecuta además `REVOKE CREATE ON SCHEMA public FROM PUBLIC;`.
 
 Una base instalada en tu Windows se alcanza desde Docker con el host `host.docker.internal`.
+
+### Archivos SQLite
+
+Se aceptan bases SQLite de hasta 20 MB, no volcados `.sql`. El archivo se guarda con un nombre generado en un volumen de Docker, fuera del proyecto, y se borra al borrar la conexión. Se abre en modo de solo lectura, un autorizador de SQLite solo permite leer sus tablas con funciones de una lista, y las consultas tienen el mismo límite de filas y de tiempo.
 
 ## Validación del SQL
 
