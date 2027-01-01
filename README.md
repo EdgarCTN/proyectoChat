@@ -2,7 +2,7 @@
 
 Aplicación web para preguntar en español sobre datos de ventas ficticios. El sistema generará una consulta SQL, la validará y la ejecutará en modo de solo lectura.
 
-Por ahora existen la base de datos con ventas ficticias, un usuario de solo lectura, una API que genera SQL con Gemini, lo valida y lo ejecuta en solo lectura y una página para preguntar, ver la consulta, el resultado en una tabla y un gráfico, y las conversaciones anteriores.
+Por ahora existen la base de datos con ventas ficticias, un usuario de solo lectura, una API que genera SQL con Gemini, lo valida y lo ejecuta en solo lectura y una página para preguntar, ver la consulta, el resultado en una tabla y un gráfico, las conversaciones anteriores y las conexiones a bases PostgreSQL propias.
 
 ## Cómo ejecutarlo
 
@@ -38,7 +38,7 @@ En el plan gratuito de Gemini, Google usa el contenido para mejorar sus producto
 
 ## Bases propias
 
-Por ahora solo desde la API (`/api/connections`) y solo PostgreSQL. Se leen las tablas del esquema `public`, hasta 40 tablas y 400 columnas. A Gemini van los nombres de tablas y columnas, los tipos, las relaciones y la pregunta, nunca filas ni credenciales. La contraseña se guarda cifrada con `CONNECTIONS_KEY`.
+En la página, «Agregar conexión» permite probar y guardar una base PostgreSQL. Se elige en el selector «Base de datos», cada una tiene su propio historial y al borrarla se borran sus conversaciones. Por ahora solo PostgreSQL. Se leen las tablas del esquema `public`, hasta 40 tablas y 400 columnas. A Gemini van los nombres de tablas y columnas, los tipos, las relaciones y la pregunta, nunca filas ni credenciales. La contraseña se guarda cifrada con `CONNECTIONS_KEY`.
 
 La aplicación rechaza usuarios que puedan escribir o crear objetos. Para crear uno de lectura, ejecuta como administrador en tu base:
 
