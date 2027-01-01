@@ -55,6 +55,8 @@ Usa la cuota de Gemini. El avance se guarda en `backend/evaluation_results.json`
 
 ## Pruebas
 
+GitHub Actions las ejecuta en cada push (`.github/workflows/ci.yml`) con PostgreSQL 17 y el proveedor de IA simulado.
+
 ```bash
 docker compose run --rm backend pytest
 docker compose run --rm --no-deps backend ruff check .

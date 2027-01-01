@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: chat
+          POSTGRES_PASSWORD: solo-para-ci
+          POSTGRES_DB: chat
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chat -d chat"
+          --health-interval 5s
+          --health-retries 10
+    # Valores de prueba para una base que se destruye al terminar, no son secretos
+    env:
+      POSTGRES_USER: chat
+      POSTGRES_PASSWORD: solo-para-ci
+      POSTGRES_DB: chat
+      POSTGRES_HOST: localhost
+      READONLY_DB_USER: chat_reader
+      READONLY_DB_PASSWORD: solo-para-ci-lectura
+      JWT_SECRET: clave-de-prueba-para-ci-sin-ningun-valor-real
+      AI_PROVIDER: fake
+    defaults:
+      run:
+        working-directory: backend
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: alembic upgrade head
+      - run: python -m app.scripts.readonly_role
+      - run: python -m app.scripts.seed
+      # Sin base, algunas pruebas se omiten: aquí eso cuenta como fallo
+      - run: |
+          pytest -rs | tee pytest.log
+          ! grep -E "[0-9]+ skipped" pytest.log
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
