@@ -14,7 +14,8 @@ import {
 } from "./api";
 import { TurnView } from "./turn-view";
 
-export function ChatPanel() {
+// connectionId vacío es la demo de ventas
+export function ChatPanel({ connectionId = null }: { connectionId?: number | null }) {
   const client = useQueryClient();
   const input = useRef<HTMLTextAreaElement>(null);
   const [conversationId, setConversationId] = useState<number | null>(null);
@@ -22,8 +23,8 @@ export function ChatPanel() {
   const [question, setQuestion] = useState("");
 
   const conversations = useQuery({
-    queryKey: ["chat", "conversations"],
-    queryFn: fetchConversations,
+    queryKey: ["chat", "conversations", connectionId],
+    queryFn: () => fetchConversations(connectionId),
     retry: false,
   });
   const open = useMutation({
@@ -34,7 +35,7 @@ export function ChatPanel() {
     },
   });
   const ask = useMutation({
-    mutationFn: (text: string) => askQuestion(text, conversationId),
+    mutationFn: (text: string) => askQuestion(text, conversationId, connectionId),
     onSuccess: (answer, text) => {
       setConversationId(answer.conversation_id);
       setTurns((previous) => [...previous, { ...answer, question: text }]);
@@ -115,7 +116,9 @@ export function ChatPanel() {
         )}
         {turns.length === 0 && !busy && (
           <p className="text-muted">
-            Pregunta sobre las ventas. Por ejemplo: ¿cuáles son los 5 productos más vendidos?
+            {connectionId === null
+              ? "Pregunta sobre las ventas. Por ejemplo: ¿cuáles son los 5 productos más vendidos?"
+              : "Pregunta sobre las tablas de esta base."}
           </p>
         )}
         {turns.map((turn, index) => (
