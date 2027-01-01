@@ -26,6 +26,8 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       READONLY_DB_USER: ${READONLY_DB_USER:?Falta READONLY_DB_USER en .env}
       READONLY_DB_PASSWORD: ${READONLY_DB_PASSWORD:?Falta READONLY_DB_PASSWORD en .env}
+      SESSION_MINUTES: ${SESSION_MINUTES:-60}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       # En Windows los cambios de archivos no siempre avisan al contenedor
       WATCHFILES_FORCE_POLLING: "true"
     ports:
