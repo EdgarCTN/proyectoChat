@@ -38,6 +38,39 @@ def to_json_value(value: object) -> Value:
     return value.isoformat() if isinstance(value, date) else str(value)
 
 
+def execute_read(
+    driver: psycopg.Connection, sql: str, schema: str, max_rows: int, timeout_ms: int
+) -> QueryResult:
+    """Ejecuta en una transacción de lectura. Quien llama la cierra con rollback."""
+    try:
+        start_read_only(driver, schema, timeout_ms)
+        # El cursor en el servidor evita traer a memoria un resultado enorme
+        with driver.cursor(name="query_result") as cursor:
+            cursor.execute(sql)
+            rows = cursor.fetchmany(max_rows + 1)
+            columns = [column.name for column in cursor.description or []]
+    except psycopg.errors.QueryCanceled as error:
+        raise QueryTimeoutError from error
+    except psycopg.OperationalError:
+        raise
+    except psycopg.Error as error:
+        raise QueryFailedError(error.sqlstate) from error
+    return QueryResult(
+        columns=columns,
+        rows=[[to_json_value(value) for value in row] for row in rows[:max_rows]],
+        truncated=len(rows) > max_rows,
+    )
+
+
+def start_read_only(driver: psycopg.Connection, schema: str, timeout_ms: int) -> None:
+    driver.execute("SET TRANSACTION READ ONLY")
+    # Se fijan en cada consulta porque no se debe confiar en el estado de la sesión
+    driver.execute(
+        "SELECT set_config('statement_timeout', %s, true), set_config('search_path', %s, true)",
+        [str(timeout_ms), schema],
+    )
+
+
 class QueryRepository:
     def __init__(self, engine: Engine, max_rows: int, timeout_ms: int) -> None:
         self.engine = engine
@@ -47,30 +80,9 @@ class QueryRepository:
     def run(self, sql: str) -> QueryResult:
         connection = self.engine.raw_connection()
         try:
-            driver = connection.driver_connection
-            driver.execute("SET TRANSACTION READ ONLY")
-            # Se fijan en cada consulta porque no se debe confiar en el estado de la sesión
-            driver.execute(
-                "SELECT set_config('statement_timeout', %s, true), "
-                "set_config('search_path', %s, true)",
-                [str(self.timeout_ms), SCHEMA],
+            return execute_read(
+                connection.driver_connection, sql, SCHEMA, self.max_rows, self.timeout_ms
             )
-            # El cursor en el servidor evita traer a memoria un resultado enorme
-            with driver.cursor(name="query_result") as cursor:
-                cursor.execute(sql)
-                rows = cursor.fetchmany(self.max_rows + 1)
-                columns = [column.name for column in cursor.description or []]
-        except psycopg.errors.QueryCanceled as error:
-            raise QueryTimeoutError from error
-        except psycopg.OperationalError:
-            raise
-        except psycopg.Error as error:
-            raise QueryFailedError(error.sqlstate) from error
         finally:
             connection.rollback()
             connection.close()
-        return QueryResult(
-            columns=columns,
-            rows=[[to_json_value(value) for value in row] for row in rows[: self.max_rows]],
-            truncated=len(rows) > self.max_rows,
-        )

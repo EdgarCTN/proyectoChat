@@ -32,6 +32,7 @@ jobs:
       READONLY_DB_USER: chat_reader
       READONLY_DB_PASSWORD: solo-para-ci-lectura
       JWT_SECRET: clave-de-prueba-para-ci-sin-ningun-valor-real
+      CONNECTIONS_KEY: Y2xhdmUtZGUtcHJ1ZWJhLXBhcmEtY2ktMzItYnl0ZXM=
       AI_PROVIDER: fake
     defaults:
       run:

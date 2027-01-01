@@ -1,14 +1,19 @@
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Cookie, Depends
+from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.core.database import get_engine
 from app.models.user import User
+from app.repositories.connections import ConnectionRepository
+from app.repositories.external import IDENTITY, ExternalDatabase
 from app.repositories.history import HistoryRepository
 from app.repositories.rate_limits import RateLimitRepository
 from app.repositories.users import UserRepository
 from app.services.auth import AuthService
+from app.services.connections import ConnectionService
 from app.services.rate_limit import RateLimiter
 
 SESSION_COOKIE = "session"
@@ -36,3 +41,19 @@ def get_rate_limiter() -> RateLimiter:
 
 def get_history_repository() -> HistoryRepository:
     return HistoryRepository(get_engine())
+
+
+@lru_cache
+def get_internal_identity() -> tuple:
+    with get_engine().connect() as connection:
+        return tuple(connection.execute(text(IDENTITY)).one())
+
+
+def get_connection_service() -> ConnectionService:
+    settings = get_settings()
+    database = ExternalDatabase(
+        get_internal_identity, settings.query_max_rows, settings.query_timeout_ms
+    )
+    return ConnectionService(
+        ConnectionRepository(get_engine()), database, settings.connections_key.get_secret_value()
+    )

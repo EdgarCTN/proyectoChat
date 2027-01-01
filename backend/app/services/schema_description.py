@@ -1,5 +1,8 @@
+import re
+
 from app.models import Base
 from app.models.sales import SCHEMA
+from app.repositories.external import ExternalSchema
 from app.services.demo_data import FIRST_DAY, LAST_DAY
 
 
@@ -22,3 +25,25 @@ def describe_schema() -> str:
     lines.append("Los importes están en soles.")
     lines.append(f"Hay datos desde {FIRST_DAY} hasta {LAST_DAY}.")
     return "\n".join(lines)
+
+
+def describe_external_schema(schema: ExternalSchema) -> str:
+    """Solo nombres, tipos y relaciones. Nunca filas ni datos de la conexión."""
+    references = {(t, c): f"{_quote(rt)}.{_quote(rc)}" for t, c, rt, rc in schema.foreign_keys}
+    lines = []
+    for table, columns in schema.tables.items():
+        parts = []
+        for column, type_ in columns:
+            part = f"{_quote(column)} {type_}"
+            if (table, column) in references:
+                part += f" -> {references[table, column]}"
+            parts.append(part)
+        lines.append(f"{_quote(table)}({', '.join(parts)})")
+    return "\n".join(lines)
+
+
+def _quote(name: str) -> str:
+    # Las mayúsculas y los símbolos obligan a usar comillas en PostgreSQL
+    if re.fullmatch(r"[a-z_][a-z0-9_]*", name):
+        return name
+    return '"' + name.replace('"', '""') + '"'

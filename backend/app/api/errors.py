@@ -1,12 +1,15 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from psycopg import OperationalError as DriverConnectionError
 from sqlalchemy.exc import OperationalError
 
 from app.ai.provider import ProviderError, ProviderNotConfiguredError, QuotaExceededError
-from app.repositories.history import ConversationNotFoundError
+from app.repositories.connections import ConnectionNameTakenError, ConnectionNotFoundError
+from app.repositories.external import ConnectionFailedError, ConnectionRejectedError
+from app.repositories.history import ConversationMismatchError, ConversationNotFoundError
 from app.repositories.query import QueryFailedError, QueryTimeoutError
 from app.repositories.users import UsernameTakenError
 from app.services.auth import InvalidCredentialsError, NotAuthenticatedError
@@ -73,6 +76,33 @@ def handle_missing_conversation(request: Request, error: Exception) -> JSONRespo
     return JSONResponse(status_code=404, content={"detail": "No se encontró la conversación."})
 
 
+CONNECTION_RESPONSES: dict[type[Exception], tuple[int, str]] = {
+    ConnectionNotFoundError: (404, "No se encontró la conexión."),
+    ConnectionNameTakenError: (409, "Ya tienes una conexión con ese nombre."),
+    ConversationMismatchError: (409, "Esa conversación pertenece a otra base de datos."),
+    ConnectionFailedError: (
+        422,
+        "No se pudo conectar con la base. Revisa los datos y que esté activa.",
+    ),
+}
+
+
+def handle_connection_error(request: Request, error: Exception) -> JSONResponse:
+    code, message = CONNECTION_RESPONSES[type(error)]
+    return JSONResponse(status_code=code, content={"detail": message})
+
+
+def handle_rejected_connection(request: Request, error: Exception) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": str(error)})
+
+
+def handle_invalid_request(request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, RequestValidationError)
+    # La respuesta por defecto repite lo recibido, contraseñas incluidas
+    detail = [{key: item[key] for key in ("type", "loc", "msg")} for item in error.errors()]
+    return JSONResponse(status_code=422, content={"detail": detail})
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ProviderError, handle_provider_error)
     app.add_exception_handler(UnsafeQueryError, handle_unsafe_query)
@@ -84,3 +114,7 @@ def register_error_handlers(app: FastAPI) -> None:
         app.add_exception_handler(auth_error, handle_auth_error)
     app.add_exception_handler(RateLimitExceededError, handle_rate_limit)
     app.add_exception_handler(ConversationNotFoundError, handle_missing_conversation)
+    for connection_request_error in CONNECTION_RESPONSES:
+        app.add_exception_handler(connection_request_error, handle_connection_error)
+    app.add_exception_handler(ConnectionRejectedError, handle_rejected_connection)
+    app.add_exception_handler(RequestValidationError, handle_invalid_request)

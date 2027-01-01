@@ -8,6 +8,10 @@ class ConversationNotFoundError(Exception):
     pass
 
 
+class ConversationMismatchError(Exception):
+    pass
+
+
 class HistoryRepository:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
@@ -23,10 +27,12 @@ class HistoryRepository:
             raise ConversationNotFoundError
         return conversation
 
-    def list_conversations(self, user_id: int, limit: int = 50) -> list[Conversation]:
+    def list_conversations(
+        self, user_id: int, connection_id: int | None = None, limit: int = 50
+    ) -> list[Conversation]:
         query = (
             select(Conversation)
-            .where(Conversation.user_id == user_id)
+            .where(Conversation.user_id == user_id, Conversation.connection_id == connection_id)
             .order_by(Conversation.id.desc())
             .limit(limit)
         )
@@ -48,10 +54,13 @@ class HistoryRepository:
         question: str,
         sql: str | None,
         explanation: str,
+        connection_id: int | None = None,
     ) -> int:
         with Session(self.engine) as session, session.begin():
             if conversation_id is None:
-                conversation = Conversation(user_id=user_id, title=question[:80])
+                conversation = Conversation(
+                    user_id=user_id, title=question[:80], connection_id=connection_id
+                )
                 session.add(conversation)
                 session.flush()
                 conversation_id = conversation.id

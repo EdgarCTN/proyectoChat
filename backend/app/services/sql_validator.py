@@ -1,3 +1,5 @@
+from collections.abc import Collection
+
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import SqlglotError
@@ -136,7 +138,12 @@ class UnsafeQueryError(Exception):
     pass
 
 
-def validate_sql(sql: str) -> str:
+def validate_sql(
+    sql: str,
+    tables: Collection[str] = TABLES,
+    schema: str = SCHEMA,
+    blocked_columns: Collection[str] = (),
+) -> str:
     """Devuelve la consulta reescrita desde el árbol analizado o lanza UnsafeQueryError."""
     if len(sql) > MAX_LENGTH:
         raise UnsafeQueryError("La consulta es demasiado larga")
@@ -148,7 +155,8 @@ def validate_sql(sql: str) -> str:
         if not isinstance(query, exp.Select | exp.SetOperation):
             raise UnsafeQueryError("Solo se permiten consultas de lectura")
         _check_nodes(query)
-        _check_tables(query)
+        _check_tables(query, tables, schema)
+        _check_columns(query, blocked_columns)
         # Se ejecutará lo que se analizó, sin comentarios ni detalles que sqlglot haya ignorado
         return query.sql(dialect="postgres", comments=False)
     except (SqlglotError, RecursionError) as error:
@@ -176,7 +184,14 @@ def _name(identifier: exp.Identifier) -> str:
     return identifier.this if identifier.quoted else identifier.this.lower()
 
 
-def _check_tables(query: exp.Expression) -> None:
+def _check_columns(query: exp.Expression, blocked: Collection[str]) -> None:
+    for column in query.find_all(exp.Column):
+        identifier = column.this
+        if column.table and isinstance(identifier, exp.Identifier) and _name(identifier) in blocked:
+            raise UnsafeQueryError("Función del sistema no permitida")
+
+
+def _check_tables(query: exp.Expression, tables: Collection[str], schema: str) -> None:
     with_clause = next((node for node in query.walk() if isinstance(node, exp.With)), None)
     ctes = with_clause.expressions if with_clause else []
     visible: set[str] = set()
@@ -185,21 +200,21 @@ def _check_tables(query: exp.Expression) -> None:
     # Cada CTE solo puede usar las anteriores, para que un nombre no oculte una tabla del sistema
     for cte in ctes:
         for table in cte.this.find_all(exp.Table):
-            _check_table(table, visible)
+            _check_table(table, visible, tables, schema)
             checked.add(id(table))
         visible.add(_name(cte.args["alias"].this))
 
     for table in query.find_all(exp.Table):
         if id(table) not in checked:
-            _check_table(table, visible)
+            _check_table(table, visible, tables, schema)
 
 
-def _check_table(table: exp.Table, ctes: set[str]) -> None:
-    identifier, schema = table.this, table.args.get("db")
+def _check_table(table: exp.Table, ctes: set[str], tables: Collection[str], schema: str) -> None:
+    identifier, prefix = table.this, table.args.get("db")
     if not isinstance(identifier, exp.Identifier) or table.args.get("catalog"):
         raise UnsafeQueryError("Origen de datos no permitido")
     name = _name(identifier)
-    if schema is None and name in ctes:
+    if prefix is None and name in ctes:
         return
-    if name not in TABLES or (schema is not None and _name(schema) != SCHEMA):
+    if name not in tables or (prefix is not None and _name(prefix) != schema):
         raise UnsafeQueryError(f"Tabla no permitida: {name}")

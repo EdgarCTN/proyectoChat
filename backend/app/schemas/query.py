@@ -6,6 +6,8 @@ from pydantic import BaseModel, StringConstraints
 class QuestionRequest(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
     conversation_id: int | None = None
+    # Vacío usa la demo de ventas
+    connection_id: int | None = None
 
 
 class QueryResponse(BaseModel):

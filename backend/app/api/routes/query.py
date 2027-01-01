@@ -4,13 +4,19 @@ from fastapi import APIRouter, Depends
 
 from app.ai.factory import get_sql_generator
 from app.ai.provider import SqlGenerator
-from app.api.dependencies import get_current_user, get_history_repository, get_rate_limiter
+from app.api.dependencies import (
+    get_connection_service,
+    get_current_user,
+    get_history_repository,
+    get_rate_limiter,
+)
 from app.core.config import get_settings
 from app.core.database import get_readonly_engine
 from app.models.user import User
 from app.repositories.history import HistoryRepository
 from app.repositories.query import QueryRepository
 from app.schemas.query import QueryResponse, QuestionRequest
+from app.services.connections import ConnectionService
 from app.services.query import QueryService
 from app.services.rate_limit import RateLimiter
 
@@ -28,8 +34,9 @@ def get_query_service(
     generator: Annotated[SqlGenerator, Depends(get_sql_generator)],
     repository: Annotated[QueryRepository, Depends(get_query_repository)],
     history: Annotated[HistoryRepository, Depends(get_history_repository)],
+    connections: Annotated[ConnectionService, Depends(get_connection_service)],
 ) -> QueryService:
-    return QueryService(generator, repository, history)
+    return QueryService(generator, repository, history, connections)
 
 
 @router.post("/query", response_model=QueryResponse)
@@ -45,4 +52,4 @@ def run_query(
         (settings.query_limit_per_minute, 60),
         (settings.query_limit_per_day, 86_400),
     )
-    return service.answer(user.id, request.question, request.conversation_id)
+    return service.answer(user.id, request.question, request.conversation_id, request.connection_id)

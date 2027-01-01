@@ -15,8 +15,11 @@ History = Annotated[HistoryRepository, Depends(get_history_repository)]
 
 
 @router.get("", response_model=list[ConversationResponse])
-def list_conversations(user: CurrentUser, history: History) -> list[Conversation]:
-    return history.list_conversations(user.id)
+def list_conversations(
+    user: CurrentUser, history: History, connection_id: int | None = None
+) -> list[Conversation]:
+    # Sin connection_id se listan las de la demo
+    return history.list_conversations(user.id, connection_id)
 
 
 @router.get("/{conversation_id}/messages", response_model=list[MessageResponse])

@@ -1,7 +1,8 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from cryptography.fernet import Fernet
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings
 from sqlalchemy import URL
 
@@ -21,6 +22,8 @@ class Settings(BaseSettings):
     query_timeout_ms: int = 5000
     # Una clave corta permitiría adivinarla y falsificar sesiones
     jwt_secret: SecretStr = Field(min_length=32)
+    # Cifra las contraseñas de las bases que guardan los usuarios
+    connections_key: SecretStr
     session_minutes: int = 60
     cookie_secure: bool = False
     query_limit_per_minute: int = 5
@@ -28,6 +31,13 @@ class Settings(BaseSettings):
     login_limit_per_user: int = 5
     login_limit_global: int = 30
     register_limit_global: int = 10
+
+    @field_validator("connections_key")
+    @classmethod
+    def check_connections_key(cls, value: SecretStr) -> SecretStr:
+        # Falla al arrancar y no al guardar la primera conexión
+        Fernet(value.get_secret_value())
+        return value
 
     @model_validator(mode="after")
     def check_distinct_users(self) -> "Settings":
