@@ -12,7 +12,7 @@ afterEach(() => {
 const saved = {
   id: 3,
   name: "prueba",
-  engine: "postgresql" as "postgresql" | "sqlite",
+  engine: "postgresql" as "postgresql" | "mysql" | "sqlite",
   host: "db",
   port: 5432,
   database: "prueba",
@@ -121,4 +121,20 @@ test("sube un archivo SQLite y lo deja elegido", async () => {
   expect(await screen.findByText("Archivo SQLite", { selector: "p" })).toBeDefined();
   const call = fetchMock.mock.calls.find(([url]) => url === "/api/connections/sqlite");
   expect(call?.[1]?.body).toBeInstanceOf(FormData);
+});
+
+test("con MySQL envía su motor y su puerto", async () => {
+  const fetchMock = renderWorkspace([]);
+  fill();
+  fireEvent.click(screen.getByRole("radio", { name: "MySQL" }));
+  for (const label of ["Nombre", "Servidor", "Usuario de lectura", "Clave del usuario"]) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value: "x" } });
+  }
+  fireEvent.change(screen.getByRole("textbox", { name: "Base de datos" }), {
+    target: { value: "tienda" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Probar conexión" }));
+  await screen.findByText("Conexión correcta. Tablas: libros");
+  const call = fetchMock.mock.calls.find(([url]) => url === "/api/connections/test");
+  expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ engine: "mysql", port: 3306 });
 });

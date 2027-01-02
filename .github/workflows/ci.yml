@@ -23,6 +23,16 @@ jobs:
           --health-cmd "pg_isready -U chat -d chat"
           --health-interval 5s
           --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: solo-para-ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -psolo-para-ci"
+          --health-interval 5s
+          --health-retries 30
     # Valores de prueba para una base que se destruye al terminar, no son secretos
     env:
       POSTGRES_USER: chat
@@ -34,6 +44,8 @@ jobs:
       JWT_SECRET: clave-de-prueba-para-ci-sin-ningun-valor-real
       CONNECTIONS_KEY: Y2xhdmUtZGUtcHJ1ZWJhLXBhcmEtY2ktMzItYnl0ZXM=
       AI_PROVIDER: fake
+      MYSQL_TEST_HOST: 127.0.0.1
+      MYSQL_TEST_PASSWORD: solo-para-ci
     defaults:
       run:
         working-directory: backend

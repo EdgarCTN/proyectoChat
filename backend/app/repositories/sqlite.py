@@ -1,7 +1,6 @@
 """Archivos SQLite subidos por los usuarios. Se tratan como contenido no confiable."""
 
 import logging
-import math
 import re
 import sqlite3
 import time
@@ -109,7 +108,7 @@ class SqliteFiles:
                 raise QueryFailedError(type(error).__name__) from error
         return QueryResult(
             columns=columns,
-            rows=[[_value(value) for value in row] for row in rows[: self.max_rows]],
+            rows=[[to_json_value(value) for value in row] for row in rows[: self.max_rows]],
             truncated=len(rows) > self.max_rows,
         )
 
@@ -178,11 +177,3 @@ def _too_large() -> ConnectionRejectedError:
     return ConnectionRejectedError(
         f"El esquema supera el límite de {MAX_TABLES} tablas o {MAX_COLUMNS} columnas."
     )
-
-
-def _value(value: object):
-    if isinstance(value, bytes):
-        return "(binario)"
-    if isinstance(value, float) and not math.isfinite(value):
-        return None
-    return to_json_value(value)

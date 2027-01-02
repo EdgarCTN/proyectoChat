@@ -1,6 +1,7 @@
 from collections.abc import Callable
 
 from app.ai.provider import SqlGenerator
+from app.repositories.external import Target
 from app.repositories.history import ConversationMismatchError, HistoryRepository
 from app.repositories.query import QueryRepository, QueryResult
 from app.schemas.query import QueryResponse
@@ -58,12 +59,26 @@ class QueryService:
         if saved.engine == "sqlite":
             return self._sqlite_source(saved.filename or "")
         target = self.connections.target(saved)
+        if saved.engine == "mysql":
+            return self._mysql_source(target)
         database = self.connections.database
         schema = database.read_schema(target)
         return (
             describe_external_schema(schema),
             "PostgreSQL",
             lambda sql: validate_sql(sql, schema.tables.keys(), "public", schema.blocked_columns),
+            lambda sql: database.run(target, sql),
+        )
+
+    def _mysql_source(
+        self, target: Target
+    ) -> tuple[str, str, Callable[[str], str], Callable[[str], QueryResult]]:
+        database = self.connections.mysql
+        schema = database.read_schema(target)
+        return (
+            describe_external_schema(schema, quote="`"),
+            "MySQL 8",
+            lambda sql: validate_sql(sql, schema.tables.keys(), target.database, dialect="mysql"),
             lambda sql: database.run(target, sql),
         )
 

@@ -10,6 +10,7 @@ from app.models.user import User
 from app.repositories.connections import ConnectionRepository
 from app.repositories.external import IDENTITY, ExternalDatabase
 from app.repositories.history import HistoryRepository
+from app.repositories.mysql import MySqlDatabase
 from app.repositories.rate_limits import RateLimitRepository
 from app.repositories.sqlite import SqliteFiles
 from app.repositories.users import UserRepository
@@ -65,5 +66,6 @@ def get_connection_service() -> ConnectionService:
         ConnectionRepository(get_engine()),
         database,
         files,
+        MySqlDatabase(settings.query_max_rows, settings.query_timeout_ms),
         settings.connections_key.get_secret_value(),
     )

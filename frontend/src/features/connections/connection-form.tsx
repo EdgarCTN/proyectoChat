@@ -9,7 +9,7 @@ import { SessionExpiredError } from "@/lib/request";
 
 import { createConnection, testConnection, type Connection, type NewConnection } from "./api";
 
-const EMPTY = { name: "", host: "", port: "5432", database: "", username: "", password: "" };
+const EMPTY = { name: "", host: "", port: "", database: "", username: "", password: "" };
 type Values = typeof EMPTY;
 
 // Repiten las reglas del servidor para que el navegador señale el campo
@@ -37,14 +37,18 @@ const FIELDS: { key: keyof Values; label: string; props: ComponentProps<"input">
 ];
 
 type Props = {
+  engine: NewConnection["engine"];
   onSaved: (connection: Connection) => void;
   onCancel: () => void;
   onExpired: () => void;
 };
 
-export function ConnectionForm({ onSaved, onCancel, onExpired }: Props) {
-  const [values, setValues] = useState(EMPTY);
-  const body = (): NewConnection => ({ ...values, port: Number(values.port) });
+export function ConnectionForm({ engine, onSaved, onCancel, onExpired }: Props) {
+  const [values, setValues] = useState(() => ({
+    ...EMPTY,
+    port: engine === "mysql" ? "3306" : "5432",
+  }));
+  const body = (): NewConnection => ({ ...values, engine, port: Number(values.port) });
   const test = useMutation({ mutationFn: () => testConnection(body()) });
   const save = useMutation({ mutationFn: () => createConnection(body()), onSuccess: onSaved });
 
@@ -72,7 +76,7 @@ export function ConnectionForm({ onSaved, onCancel, onExpired }: Props) {
       onSubmit={submit}
     >
       <p className="text-sm text-muted">
-        Solo PostgreSQL y con un usuario de solo lectura. A Gemini se envían los nombres de tablas
+        {engine === "mysql" ? "MySQL 8" : "PostgreSQL"}, con un usuario de solo lectura. A Gemini se envían los nombres de tablas
         y columnas, sus tipos, las relaciones y tu pregunta. Nunca filas ni credenciales.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">

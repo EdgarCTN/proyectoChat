@@ -5,6 +5,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from app.models.connection import DatabaseConnection
 from app.repositories.connections import ConnectionRepository
 from app.repositories.external import ConnectionRejectedError, ExternalDatabase, Target
+from app.repositories.mysql import MySqlDatabase
 from app.repositories.sqlite import SqliteFiles
 from app.schemas.connection import ConnectionRequest
 
@@ -15,11 +16,13 @@ class ConnectionService:
         repository: ConnectionRepository,
         database: ExternalDatabase,
         files: SqliteFiles,
+        mysql: MySqlDatabase,
         key: str,
     ) -> None:
         self.repository = repository
         self.database = database
         self.files = files
+        self.mysql = mysql
         self.cipher = Fernet(key)
 
     def test(self, request: ConnectionRequest) -> list[str]:
@@ -30,7 +33,8 @@ class ConnectionService:
             request.username,
             request.password.get_secret_value(),
         )
-        return list(self.database.read_schema(target).tables)
+        server = self.mysql if request.engine == "mysql" else self.database
+        return list(server.read_schema(target).tables)
 
     def create(self, user_id: int, request: ConnectionRequest) -> DatabaseConnection:
         self.test(request)

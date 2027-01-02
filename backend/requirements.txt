@@ -12,3 +12,4 @@ httpx2==2.18.4
 psycopg[binary]==3.3.11
 cryptography==51.0.1
 python-multipart==0.0.37
+PyMySQL==1.2.4

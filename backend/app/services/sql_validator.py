@@ -117,6 +117,40 @@ SQLITE_NODES = ALLOWED_NODES | {
     exp.Anonymous,
 }
 SQLITE_ANONYMOUS = {"date", "datetime", "julianday", "total"}
+MYSQL_NODES = ALLOWED_NODES | {
+    exp.Anonymous,
+    exp.CurrentDate,
+    exp.CurrentTimestamp,
+    exp.Date,
+    exp.DateDiff,
+    exp.DateSub,
+    exp.Day,
+    exp.DayOfWeek,
+    exp.GroupConcat,
+    exp.Hour,
+    exp.IntDiv,
+    exp.Interval,
+    exp.LastDay,
+    exp.Month,
+    exp.NullSafeEQ,
+    exp.Quarter,
+    exp.RegexpLike,
+    exp.StrPosition,
+    exp.StrToDate,
+    exp.Substring,
+    exp.TimeToStr,
+    exp.TimestampDiff,
+    exp.Trim,
+    exp.TsOrDsToDate,
+    exp.TsOrDsToTimestamp,
+    exp.Var,
+    exp.Week,
+    exp.Year,
+}
+MYSQL_CAST_TYPES = frozenset(exp.DataType.Type[name] for name in ("CHAR", "DATETIME", "UBIGINT"))
+NODES = {"postgres": ALLOWED_NODES, "sqlite": SQLITE_NODES, "mysql": MYSQL_NODES}
+# Funciones que sqlglot no reconoce y que se aceptan por nombre
+ANONYMOUS = {"sqlite": SQLITE_ANONYMOUS, "mysql": {"now"}}
 # Convertir a tipos como regclass permitiría consultar el catálogo del sistema
 CAST_TYPES = frozenset(
     exp.DataType.Type[name]
@@ -168,7 +202,7 @@ def validate_sql(
         if not isinstance(query, exp.Select | exp.SetOperation):
             raise UnsafeQueryError("Solo se permiten consultas de lectura")
         _check_nodes(query, dialect)
-        _check_tables(query, tables, schema)
+        _check_tables(query, tables, schema, dialect)
         _check_columns(query, blocked_columns)
         # Se ejecutará lo que se analizó, sin comentarios ni detalles que sqlglot haya ignorado
         return query.sql(dialect=dialect, comments=False)
@@ -177,13 +211,14 @@ def validate_sql(
 
 
 def _check_nodes(query: exp.Expression, dialect: str) -> None:
-    allowed = SQLITE_NODES if dialect == "sqlite" else ALLOWED_NODES
+    allowed = NODES[dialect]
     for node in query.walk():
         if type(node) not in allowed:
             raise UnsafeQueryError(f"Construcción no permitida: {node.key}")
-        if isinstance(node, exp.Anonymous) and node.name.lower() not in SQLITE_ANONYMOUS:
+        if isinstance(node, exp.Anonymous) and node.name.lower() not in ANONYMOUS.get(dialect, ()):
             raise UnsafeQueryError(f"Función no permitida: {node.name}")
-        if isinstance(node, exp.DataType) and node.this not in CAST_TYPES:
+        extra = MYSQL_CAST_TYPES if dialect == "mysql" else frozenset()
+        if isinstance(node, exp.DataType) and node.this not in CAST_TYPES | extra:
             raise UnsafeQueryError("Conversión a un tipo no permitido")
         if isinstance(node, exp.With):
             if node.parent is not query or node.args.get("recursive"):
@@ -207,7 +242,9 @@ def _check_columns(query: exp.Expression, blocked: Collection[str]) -> None:
             raise UnsafeQueryError("Función del sistema no permitida")
 
 
-def _check_tables(query: exp.Expression, tables: Collection[str], schema: str) -> None:
+def _check_tables(
+    query: exp.Expression, tables: Collection[str], schema: str, dialect: str
+) -> None:
     with_clause = next((node for node in query.walk() if isinstance(node, exp.With)), None)
     ctes = with_clause.expressions if with_clause else []
     visible: set[str] = set()
@@ -216,22 +253,30 @@ def _check_tables(query: exp.Expression, tables: Collection[str], schema: str) -
     # Cada CTE solo puede usar las anteriores, para que un nombre no oculte una tabla del sistema
     for cte in ctes:
         for table in cte.this.find_all(exp.Table):
-            _check_table(table, visible, tables, schema)
+            _check_table(table, visible, tables, schema, dialect)
             checked.add(id(table))
         visible.add(_name(cte.args["alias"].this))
 
     for table in query.find_all(exp.Table):
         if id(table) not in checked:
-            _check_table(table, visible, tables, schema)
+            _check_table(table, visible, tables, schema, dialect)
 
 
-def _check_table(table: exp.Table, ctes: set[str], tables: Collection[str], schema: str) -> None:
+def _check_table(
+    table: exp.Table, ctes: set[str], tables: Collection[str], schema: str, dialect: str
+) -> None:
     identifier, prefix = table.this, table.args.get("db")
     if not isinstance(identifier, exp.Identifier) or table.args.get("catalog"):
         raise UnsafeQueryError("Origen de datos no permitido")
-    # En SQLite los nombres entre comillas tampoco distinguen mayúsculas
-    name = identifier.this.lower() if schema == "main" else _name(identifier)
+    name = _table_name(identifier, dialect)
     if prefix is None and name in ctes:
         return
-    if name not in tables or (prefix is not None and _name(prefix) != schema):
+    if name not in tables or (prefix is not None and _table_name(prefix, dialect) != schema):
         raise UnsafeQueryError(f"Tabla no permitida: {name}")
+
+
+def _table_name(identifier: exp.Identifier, dialect: str) -> str:
+    # MySQL en Linux distingue mayúsculas en las tablas, SQLite nunca
+    if dialect == "mysql":
+        return identifier.this
+    return identifier.this.lower() if dialect == "sqlite" else _name(identifier)

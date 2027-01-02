@@ -12,6 +12,7 @@ import { ConnectionForm } from "./connection-form";
 import { SqliteForm } from "./sqlite-form";
 
 const listKey = ["chat", "connections"];
+const KINDS = { postgresql: "PostgreSQL", mysql: "MySQL", sqlite: "Archivo SQLite" };
 
 export function Workspace() {
   const client = useQueryClient();
@@ -123,7 +124,7 @@ export function Workspace() {
           <>
             <fieldset className="flex flex-wrap gap-4 text-sm">
               <legend className="mb-1 font-medium">Tipo de base</legend>
-              {(["postgresql", "sqlite"] as const).map((value) => (
+              {(["postgresql", "mysql", "sqlite"] as const).map((value) => (
                 <label key={value} className="flex items-center gap-2">
                   <input
                     type="radio"
@@ -131,7 +132,7 @@ export function Workspace() {
                     checked={kind === value}
                     onChange={() => setKind(value)}
                   />
-                  {value === "sqlite" ? "Archivo SQLite" : "PostgreSQL"}
+                  {KINDS[value]}
                 </label>
               ))}
             </fieldset>
@@ -139,6 +140,9 @@ export function Workspace() {
               <SqliteForm onSaved={saved} onCancel={() => setAdding(false)} onExpired={expire} />
             ) : (
               <ConnectionForm
+                // La clave reinicia el puerto al cambiar de motor
+                key={kind}
+                engine={kind}
                 onSaved={saved}
                 onCancel={() => setAdding(false)}
                 onExpired={expire}

@@ -3,7 +3,7 @@ import { request } from "@/lib/request";
 export type Connection = {
   id: number;
   name: string;
-  engine: "postgresql" | "sqlite";
+  engine: "postgresql" | "mysql" | "sqlite";
   // Los datos de red quedan vacíos en SQLite
   host: string | null;
   port: number | null;
@@ -12,6 +12,7 @@ export type Connection = {
 };
 export type NewConnection = {
   name: string;
+  engine: "postgresql" | "mysql";
   host: string;
   port: number;
   database: string;

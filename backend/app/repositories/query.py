@@ -35,6 +35,8 @@ def to_json_value(value: object) -> Value:
         return value if math.isfinite(value) else None
     if value is None or isinstance(value, str | int):
         return value
+    if isinstance(value, bytes):
+        return "(binario)"
     return value.isoformat() if isinstance(value, date) else str(value)
 
 

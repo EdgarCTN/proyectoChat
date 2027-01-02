@@ -27,23 +27,25 @@ def describe_schema() -> str:
     return "\n".join(lines)
 
 
-def describe_external_schema(schema: ExternalSchema) -> str:
+def describe_external_schema(schema: ExternalSchema, quote: str = '"') -> str:
     """Solo nombres, tipos y relaciones. Nunca filas ni datos de la conexión."""
-    references = {(t, c): f"{_quote(rt)}.{_quote(rc)}" for t, c, rt, rc in schema.foreign_keys}
+    references = {
+        (t, c): f"{_quote(rt, quote)}.{_quote(rc, quote)}" for t, c, rt, rc in schema.foreign_keys
+    }
     lines = []
     for table, columns in schema.tables.items():
         parts = []
         for column, type_ in columns:
-            part = f"{_quote(column)} {type_}"
+            part = f"{_quote(column, quote)} {type_}"
             if (table, column) in references:
                 part += f" -> {references[table, column]}"
             parts.append(part)
-        lines.append(f"{_quote(table)}({', '.join(parts)})")
+        lines.append(f"{_quote(table, quote)}({', '.join(parts)})")
     return "\n".join(lines)
 
 
-def _quote(name: str) -> str:
+def _quote(name: str, quote: str) -> str:
     # Las mayúsculas y los símbolos obligan a usar comillas en PostgreSQL
     if re.fullmatch(r"[a-z_][a-z0-9_]*", name):
         return name
-    return '"' + name.replace('"', '""') + '"'
+    return quote + name.replace(quote, quote * 2) + quote

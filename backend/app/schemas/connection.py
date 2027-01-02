@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 
@@ -15,6 +15,7 @@ ConnectionName = text(60)
 
 class ConnectionRequest(BaseModel):
     name: ConnectionName
+    engine: Literal["postgresql", "mysql"] = "postgresql"
     # Sin barras ni comas: nada de sockets locales ni listas de servidores
     host: text(255, r"^[A-Za-z0-9._:-]+$")
     port: int = Field(default=5432, ge=1, le=65535)
