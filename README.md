@@ -38,7 +38,7 @@ En el plan gratuito de Gemini, Google usa el contenido para mejorar sus producto
 
 ## Bases propias
 
-En la página, «Agregar conexión» permite probar y guardar una base PostgreSQL. Se elige en el selector «Base de datos», cada una tiene su propio historial y al borrarla se borran sus conversaciones. También se puede elegir «Archivo SQLite» y subirlo. Se leen las tablas del esquema `public`, hasta 40 tablas y 400 columnas. A Gemini van los nombres de tablas y columnas, los tipos, las relaciones y la pregunta, nunca filas ni credenciales. La contraseña se guarda cifrada con `CONNECTIONS_KEY`.
+En la página, «Agregar conexión» permite probar y guardar una base PostgreSQL. Se elige en el selector «Base de datos», cada una tiene su propio historial y al borrarla se borran sus conversaciones. También se puede elegir «MySQL» o «Archivo SQLite». Se leen las tablas del esquema `public`, hasta 40 tablas y 400 columnas. A Gemini van los nombres de tablas y columnas, los tipos, las relaciones y la pregunta, nunca filas ni credenciales. La contraseña se guarda cifrada con `CONNECTIONS_KEY`.
 
 La aplicación rechaza usuarios que puedan escribir o crear objetos. Para crear uno de lectura, ejecuta como administrador en tu base:
 
@@ -52,6 +52,23 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO lector;
 En PostgreSQL 14 o anterior ejecuta además `REVOKE CREATE ON SCHEMA public FROM PUBLIC;`.
 
 Una base instalada en tu Windows se alcanza desde Docker con el host `host.docker.internal`.
+
+### Bases MySQL
+
+Se admite MySQL 8, no MariaDB. El usuario solo puede tener `SELECT` y `SHOW VIEW`, sin roles:
+
+```sql
+CREATE USER 'lector'@'%' IDENTIFIED BY 'una_clave_larga';
+GRANT SELECT ON mi_base.* TO 'lector'@'%';
+```
+
+La conexión con MySQL no usa TLS, así que úsala solo en una red de confianza.
+
+Para probar con un servidor desechable y ejecutar las pruebas de MySQL (sin él se omiten):
+
+```bash
+docker compose --profile mysql up -d --wait
+```
 
 ### Archivos SQLite
 
